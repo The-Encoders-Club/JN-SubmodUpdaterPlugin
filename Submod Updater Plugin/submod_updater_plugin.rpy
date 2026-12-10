@@ -1,34 +1,30 @@
 
+# Settings of the updaters, needed before any submod registers one
+init -995 python:
+    if persistent._sup_settings is None:
+        persistent._sup_settings = dict()
+
 # Register the submod
 init -990 python:
-    store.mas_submod_utils.Submod(
-        author="Booplicate",
+    store.jn_submod_utils.Submod(
+        author="The Encoders Club",
+        coauthors=["Booplicate"],
         name="Submod Updater Plugin",
         description=(
             "A util submod that adds an in-game updater for other submods. "
-            "Check {a=https://github.com/Booplicate/MAS-Submods-SubmodUpdaterPlugin}{i}{u}here{/u}{/i}{/a} if you want your submod to use this."
+            "Check {a=https://github.com/The-Encoders-Club/JN-SubmodUpdaterPlugin}{i}{u}here{/u}{/i}{/a} if you want your submod to use this."
         ),
-        version="1.7",
+        version="1.0",
         settings_pane="sup_setting_pane"
     )
 
 # Register the updater
-init -990 python:
+init -989 python:
     store.sup_utils.SubmodUpdater(
         submod="Submod Updater Plugin",
-        user_name="Booplicate",
-        repository_name="MAS-Submods-SubmodUpdaterPlugin",
-        update_dir=""
+        user_name="The-Encoders-Club",
+        repository_name="JN-SubmodUpdaterPlugin"
     )
-
-init -999:
-    # Add our certifs
-    python:
-        import os
-        os.environ["SSL_CERT_FILE"] = renpy.config.gamedir + "/python-packages/certifi/cacert.pem"
-
-    # Persistent var for our settings
-    default persistent._sup_settings = dict()
 
 # Main code
 init -991 python in sup_utils:
@@ -39,11 +35,11 @@ init -991 python in sup_utils:
     import time
     import urllib2
     import threading
-    from store import mas_submod_utils, mas_utils, ConditionSwitch, AnimatedValue, persistent
+    import store
+    from store import jn_submod_utils, AnimatedValue, persistent
     from json import loads as loadJSON
     from zipfile import ZipFile
     from subprocess import Popen as subprocOpen
-    from webbrowser import open as openBrowser
 
     def writeLog(msg, submod=None, e=None, is_error=True):
         """
@@ -76,7 +72,7 @@ init -991 python in sup_utils:
 
         _text = "[SUBMOD UPDATER PLUGIN{0}]: {1}{2}{3}\n".format(message_type, msg, formatted_submod_name, formatted_e)
 
-        mas_submod_utils.writeLog(_text)
+        jn_submod_utils.writeLog(_text)
 
     # # # SUPPROGRESSBAR CLASS
     class SUPProgressBar(AnimatedValue):
@@ -111,7 +107,8 @@ init -991 python in sup_utils:
             if value == 0:
                 return
 
-            self.old_value = self.adjustment._value
+            # there's no adjustment until the bar is on screen, a small update can finish before that
+            self.old_value = self.adjustment._value if self.adjustment is not None else self.value
             self.value += value
             self.start_time = None
             # renpy.restart_interaction()
@@ -169,7 +166,7 @@ init -991 python in sup_utils:
 
         # DO NOT change this
         HEADERS = {
-            "User-Agent": "Just Monika! (Monika After Story v{0})".format(renpy.config.version),
+            "User-Agent": "JN Submod Updater Plugin",
             "Accept-Language": "en-US",
             "Content-Language": "en-US",
             "Accept-Charset": "utf8"
@@ -363,9 +360,9 @@ init -991 python in sup_utils:
             """
             if isinstance(submod, basestring):
                 submod_name = submod
-                submod_obj = mas_submod_utils.submod_map.get(submod, None)
+                submod_obj = jn_submod_utils.submod_map.get(submod, None)
 
-            elif isinstance(submod, mas_submod_utils.Submod):
+            elif isinstance(submod, jn_submod_utils.Submod):
                 submod_name = submod.name
                 submod_obj = submod
 
@@ -377,7 +374,7 @@ init -991 python in sup_utils:
 
             # ignore if the submod doesn't exist
             if submod_obj is None:
-                SubmodUpdaterError("Submod '{0}' had not been registered in MAS Submods Framwork. Ignoring.".format(submod_name))
+                SubmodUpdaterError("Submod '{0}' had not been registered in the submods framework. Ignoring.".format(submod_name))
                 return
 
             # ignore dupes
@@ -670,6 +667,10 @@ init -991 python in sup_utils:
                     SubmodUpdaterError("Failed to format version tag.", submod=self.id, e=e)
                     latest_version = self._submod.version
 
+            else:
+                # tags like "v1.0.0" are common
+                latest_version = latest_version.lstrip("vV")
+
             update_name = json_data.get("name", None)
             if update_name is None:
                 SubmodUpdaterError("Failed to parse JSON data: missing the 'name' field.", submod=self.id)
@@ -684,6 +685,8 @@ init -991 python in sup_utils:
                 update_changelog = ""
 
             else:
+                # GitHub sends CRLF, the font of the game draws the CR as a box
+                update_changelog = update_changelog.replace("\r", "")
                 update_changelog = update_changelog.replace("{", "{{")
                 update_changelog = SubmodUpdater.formatMDtoRenPy(update_changelog)
                 update_changelog = update_changelog.replace("[", "[[")
@@ -784,7 +787,7 @@ init -991 python in sup_utils:
             if isinstance(new_version, basestring):
                 new_version = self.__versionToList(new_version)
 
-            return mas_utils.compareVersionLists(curr_version, new_version)
+            return jn_submod_utils.compareVersionLists(curr_version, new_version)
 
         def isInBetaVersion(self):
             """
@@ -853,7 +856,7 @@ init -991 python in sup_utils:
 
             return self._update_available
 
-        def _checkUpdateInThread(bypass=False):
+        def _checkUpdateInThread(self, bypass=False):
             """
             Runs _checkUpdate in a thread
 
@@ -1413,7 +1416,7 @@ init -991 python in sup_utils:
             if self._json is None:
                 return conflicting_submods
 
-            for submod in mas_submod_utils.submod_map.itervalues():
+            for submod in jn_submod_utils.submod_map.itervalues():
                 # so it doesn't check itself
                 if submod is not self._submod:
                     # we can get by name since we know what we're looking for
@@ -1426,7 +1429,7 @@ init -991 python in sup_utils:
                         max_version = minmax_version_tuple[1]
 
                         if max_version:
-                            rv = mas_utils.compareVersionLists(
+                            rv = jn_submod_utils.compareVersionLists(
                                 self.__versionToList(max_version),
                                 self.__versionToList(self._json["latest_version"])
                             )
@@ -1889,13 +1892,13 @@ init -991 python in sup_utils:
                 text = re.sub(cls.MD_TAGS_PATTERN, main_tag_parser, text)
 
             except Exception as e:
-                SubmodUpdaterError("Failed to parse update changelog using the main parser.", submod=self.id, e=e)
+                SubmodUpdaterError("Failed to parse update changelog using the main parser.", e=e)
 
             try:
                 text = re.sub(cls.MD_TAGS_PATTERN, second_tag_parser, text)
 
             except Exception as e:
-                SubmodUpdaterError("Failed to parse update changelog using the second parser.", submod=self.id, e=e)
+                SubmodUpdaterError("Failed to parse update changelog using the second parser.", e=e)
 
             return text
 
@@ -1916,7 +1919,7 @@ init -991 python in sup_utils:
                 return False
 
             try:
-                openBrowser(url, new=2, autoraise=True)
+                renpy.run(store.OpenURL(url))
                 return True
 
             except:
@@ -1962,10 +1965,46 @@ init -991 python in sup_utils:
 
 # # # END OF THE SUBMODUPDATER CLASS
 
-# # # Register auto-update checks
-init python in sup_utils:
-    mas_submod_utils.registerFunction("ch30_reset", SubmodUpdater.doLogicInThread, auto_error_handling=False)
-    mas_submod_utils.registerFunction("ch30_day", SubmodUpdater.doLogicInThread, auto_error_handling=False)
+# # # Automatic checks
+init 999 python in sup_utils:
+    # set after a scan, so the notification shows once Natsuki is idle
+    notify_pending = False
+
+    def _checkAndQueueNotify():
+        global notify_pending
+
+        SubmodUpdater._checkUpdates()
+        notify_pending = True
+
+    def checkAndNotifyLater():
+        """
+        Checks for updates on a thread, the notification is shown by the overlay
+        """
+        checker = threading.Thread(target=_checkAndQueueNotify)
+        checker.daemon = True
+        checker.start()
+
+    def shouldNotify():
+        return notify_pending and store.jn_globals.current_label in ("ch30_loop", "ch30_wait")
+
+    def notify():
+        global notify_pending
+
+        notify_pending = False
+        SubmodUpdater._notify()
+
+init 999 python:
+    # on every start, and once a day while the game stays open
+    store.sup_utils.checkAndNotifyLater()
+    store.jn_plugins.registerTimeCheckAction(
+        store.jn_plugins.JNRegisteredActionType.day,
+        "store.sup_utils.checkAndNotifyLater()"
+    )
+    config.overlay_screens.append("sup_notify_overlay")
+
+screen sup_notify_overlay():
+    if store.sup_utils.shouldNotify():
+        timer 0.1 action Function(store.sup_utils.notify)
 
 # # # Icons for different update states
 image sup_indicator_update_downloading = store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.INDICATOR_UPDATE_DOWNLOADING
@@ -2066,7 +2105,7 @@ screen sup_settings():
     zorder 200
 
     style_prefix "confirm"
-    add mas_getTimeFile("gui/overlay/confirm.png")
+    add "gui/overlay/confirm.png"
 
     frame:
         vbox:
@@ -2127,7 +2166,7 @@ screen sup_available_updates():
     zorder 200
 
     style_prefix "confirm"
-    add mas_getTimeFile("gui/overlay/confirm.png")
+    add "gui/overlay/confirm.png"
 
     frame:
         vbox:
@@ -2231,7 +2270,7 @@ screen sup_update_preview(title, body):
     zorder 200
 
     style_prefix "confirm"
-    add mas_getTimeFile("gui/overlay/confirm.png")
+    add "gui/overlay/confirm.png"
 
     frame:
         vbox:
@@ -2282,7 +2321,7 @@ screen sup_confirm_single_update(submod_updater):
     zorder 200
 
     style_prefix "confirm"
-    add mas_getTimeFile("gui/overlay/confirm.png")
+    add "gui/overlay/confirm.png"
 
     frame:
         vbox:
@@ -2365,7 +2404,7 @@ screen sup_confirm_bulk_update(submod_updaters, from_submod_screen=False):
     zorder 200
 
     style_prefix "confirm"
-    add mas_getTimeFile("gui/overlay/confirm.png")
+    add "gui/overlay/confirm.png"
 
     frame:
         vbox:
@@ -2454,7 +2493,7 @@ screen sup_single_update_screen(submod_updater):
     zorder 200
 
     style_prefix "confirm"
-    add mas_getTimeFile("gui/overlay/confirm.png")
+    add "gui/overlay/confirm.png"
 
     frame:
         vbox:
@@ -2490,12 +2529,12 @@ screen sup_single_update_screen(submod_updater):
 
                 else:
                     if store.sup_utils.SubmodUpdater.hasOutdatedSubmods():
-                        text "Please restart Monika After Story when you have finished installing updates.":
+                        text "Please restart Just Natsuki when you have finished installing updates.":
                             align (0.5, 0.2)
                             text_align 0.5
 
                     else:
-                        text "Please restart Monika After Story.\n":
+                        text "Please restart Just Natsuki.\n":
                             align (0.5, 0.2)
                             text_align 0.5
 
@@ -2539,7 +2578,7 @@ screen sup_bulk_update_screen(submod_updaters, from_submod_screen=False):
     zorder 200
 
     style_prefix "confirm"
-    add mas_getTimeFile("gui/overlay/confirm.png")
+    add "gui/overlay/confirm.png"
 
     frame:
         vbox:
@@ -2596,7 +2635,7 @@ screen sup_bulk_update_screen(submod_updaters, from_submod_screen=False):
                     null height 65
 
                 else:
-                    text "Please restart Monika After Story.":
+                    text "Please restart Just Natsuki.":
                         xalign 0.5
                         text_align 0.5
 
@@ -2626,61 +2665,83 @@ screen sup_bulk_update_screen(submod_updaters, from_submod_screen=False):
         repeat True
         action Function(renpy.restart_interaction)
 
-# # # Overrides
-init 100:
-    screen submods():
-        tag menu
+# # # Submods menu
+# the font of the game is tall, without room above each line the letters are cut
+style sup_info_text is default:
+    size 20
+    line_leading 6
 
-        use game_menu(("Submods")):
+style sup_description_text is default:
+    line_leading 6
+    line_spacing 4
 
-            default tooltip = Tooltip("")
+label jn_submods_menu:
+    $ renpy.run(ShowMenu("submods"))
+    jump ch30_loop
 
-            viewport id "scrollme":
-                scrollbars "vertical"
-                mousewheel True
-                draggable True
+init 999 python:
+    store.jn_plugins.registerExtrasOption(
+        option_name="Submods",
+        visible_if="True",
+        jump_label="jn_submods_menu"
+    )
 
-                vbox:
-                    style_prefix "check"
-                    xfill True
-                    xmaximum 1000
+screen submods():
+    tag menu
 
-                    for submod in sorted(store.mas_submod_utils.submod_map.values(), key=lambda x: x.name):
-                        vbox:
-                            xfill True
+    use game_menu(("Submods")):
+
+        default tooltip = Tooltip("")
+
+        viewport id "scrollme":
+            scrollbars "vertical"
+            mousewheel True
+            draggable True
+
+            vbox:
+                style_prefix "check"
+                xfill True
+                xmaximum 1000
+
+                for submod in sorted(store.jn_submod_utils.submod_map.values(), key=lambda x: x.name):
+                    vbox:
+                        xfill True
+                        xmaximum 1000
+
+                        hbox:
+                            spacing 10
                             xmaximum 1000
 
-                            hbox:
-                                spacing 10
-                                xmaximum 1000
+                            label submod.name yanchor 0 xalign 0
 
-                                label submod.name yanchor 0 xalign 0
+                            if store.sup_utils.SubmodUpdater.getUpdater(submod.name) is not None:
+                                imagebutton:
+                                    idle store.sup_utils.SubmodUpdater.getIcon(submod.name)
+                                    align (0.5, 0.65)
+                                    action NullAction()
+                                    hovered SetField(tooltip, "value", store.sup_utils.SubmodUpdater.getTooltip(submod.name))
+                                    unhovered SetField(tooltip, "value", tooltip.default)
 
-                                if store.sup_utils.SubmodUpdater.getUpdater(submod.name) is not None:
-                                    imagebutton:
-                                        idle store.sup_utils.SubmodUpdater.getIcon(submod.name)
-                                        align (0.5, 0.65)
-                                        action NullAction()
-                                        hovered SetField(tooltip, "value", store.sup_utils.SubmodUpdater.getTooltip(submod.name))
-                                        unhovered SetField(tooltip, "value", tooltip.default)
+                                    at sup_indicator_transform
 
-                                        if not persistent._mas_disable_animations:
-                                            at sup_indicator_transform
+                        hbox:
+                            spacing 20
+                            xmaximum 1000
 
-                            hbox:
-                                spacing 20
-                                xmaximum 1000
+                            text "v{}".format(submod.version) style "sup_info_text"
+                            if submod.coauthors:
+                                text "by {} with {}".format(submod.author, ", ".join(submod.coauthors)) style "sup_info_text"
 
-                                text "v{}".format(submod.version) yanchor 0 xalign 0 style "main_menu_version"
-                                text "by {}".format(submod.author) yanchor 0 xalign 0 style "main_menu_version"
+                            else:
+                                text "by {}".format(submod.author) style "sup_info_text"
 
-                            if submod.description:
-                                text submod.description
+                        if submod.description:
+                            text submod.description style "sup_description_text"
 
-                        if submod.settings_pane:
-                            $ renpy.display.screen.use_screen(submod.settings_pane, _name="{0}_{1}".format(submod.author, submod.name))
+                    if submod.settings_pane:
+                        $ renpy.display.screen.use_screen(submod.settings_pane, _name="{0}_{1}".format(submod.author, submod.name))
 
-        text tooltip.value:
-            xalign 0 yalign 1.0
-            xoffset 300 yoffset -10
-            style "main_menu_version"
+    text tooltip.value:
+        xalign 0 yalign 1.0
+        xoffset 300 yoffset -10
+        style "main_menu_version"

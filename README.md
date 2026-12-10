@@ -1,52 +1,45 @@
 
-# Submod Updater Plugin
+# 🔄 Submod Updater Plugin for Just Natsuki
 
-A util submod that makes updating other submods easier. The util can automatically check updates for installed (and [registered](https://github.com/Booplicate/MAS-Submods-SubmodUpdaterPlugin#usage)) submods, notify the user about those updates, and even download and install them.
+A util submod that makes updating other submods easier. It checks for updates of the installed submods that are [registered](#usage) with it, notifies the user about them, and downloads and installs them.
 
-## Installation:
-1. Make sure you're running the latest version of MAS.
+This is a port to Just Natsuki of the [Submod Updater Plugin](https://github.com/Booplicate/MAS-Submods-SubmodUpdaterPlugin) that Booplicate made for Monika After Story.
 
-2. Download [the latest release](https://github.com/Booplicate/MAS-Submods-SubmodUpdaterPlugin/releases/latest) of the submod.
+## 📥 Installation:
+1. Download [the latest release](../../releases/latest).
 
-3. The packages should be installed into your `DDLC/` folder. Exactly this folder, you should have `DDLC.exe` there.
+2. Copy the `Submod Updater Plugin` folder into `game/submods/` of Just Natsuki. On Android that is `Just Natsuki/game/submods/`.
 
-## Currently known submods that use this util:
-- [YouTube Music](https://github.com/Booplicate/MAS-Submods-YouTubeMusic)
-- [All Scrollable Menus](https://github.com/multimokia/MAS-Submod-consistent-menus)
-- [Auto Atmos Change](https://github.com/multimokia/MAS-Submod-Auto-Atmos-Change)
-- [Auto Outfit Change](https://github.com/multimokia/MAS-Submod-Auto-Outfit-Change)
-- [Better Loading](https://github.com/multimokia/MAS-Util-Better-Loading) (also a util submod)
-- [Enhanced Idle](https://github.com/multimokia/MAS-Submod-Enhanced-Idle)
-- [English Localization Settings](https://github.com/multimokia/MAS-Submod-English-Localization-Settings)
-- [Font Change](https://github.com/multimokia/MAS-Submod-Font-Change)
-- [Night Music](https://github.com/multimokia/MAS-Submod-Nightmusic)
-- [Room Selection Pack](https://github.com/tw4449/tw4449-Custom-Room-Selection-Pack-Main-Repository/blob/master/README.md)
+3. Open the game. The submods are listed in **Extras > Submods**.
 
 ## Usage:
 **This part is for the developers that want to add support for this util to their submods, the actual end users do not need to do any manipulations - just install this submod.**
 
-To use the full power of the updater, you'll need to define your submod first. After your submod is registered in the submods map, you can define an updater for it. Keep in mind that the name you pass in for the updater must be the same you used when defined your `Submod` object. Example:
+Just Natsuki has no submod framework, so the plugin brings one. Register your submod first, then define an updater for it. The name you pass in for the updater must be the same you used for your `Submod` object. Example:
 ```python
-# Register the submod
+# Register the submod and its updater, only if the plugin is installed
 init -990 python:
-    store.mas_submod_utils.Submod(
-        author="Your Name",
-        name="Your Submod Name",
-        description="A short description.",
-        version="9.2.2",
-        settings_pane="settings_screen_for_your_submod"
-    )
+    if hasattr(store, "jn_submod_utils"):
+        store.jn_submod_utils.Submod(
+            author="Your Name",
+            coauthors=["Someone Else"], # optional
+            name="Your Submod Name",
+            description="A short description.",
+            version="1.0.0",
+            settings_pane="settings_screen_for_your_submod" # optional
+        )
 
-# Register the updater
 init -989 python:
-    if store.mas_submod_utils.isSubmodInstalled("Submod Updater Plugin"):
+    if hasattr(store, "sup_utils"):
         store.sup_utils.SubmodUpdater(
             submod="Your Submod Name",
             user_name="Your_GitHub_Login",
             repository_name="Name_of_the_Repository_for_Your_Submod"
         )
 ```
-Alternatively, you can pass in the `Submod` object itself instead of its name. Whatever you feel would suit your needs! Also make sure that the name of the file you're defining your submod in is **unique**! For example you can use the name of your submod for it.
+Alternatively, you can pass in the `Submod` object itself instead of its name. Also make sure that the name of the file you're defining your submod in is **unique**! For example you can use the name of your submod for it.
+
+Your release needs a zip attached with one folder inside, the folder of your submod. Its files are installed over the ones in the folder your submod is in.
 
 There're currently 9 additional parameters you can use:
 - `should_notify` - toggles if we should notify the user about updates for this submod. Default `True`.
@@ -60,7 +53,6 @@ There're currently 9 additional parameters you can use:
 - `redirected_files` - a string or a list of strings with filenames that the updater will *try* to move to the submod dir during update. If the files don't exist or this's set to empty list/tuple, it will do nothing. If None this will be set to a tuple of 3 items: `("readme.md", "license.md", "changelog.md")`. Default `None`. This's case-insensitive.
 
 Define your updater at init level `-989`, **after** you defined the submod.
-The `store.mas_submod_utils.isSubmodInstalled("Submod Updater Plugin")` check is optional, but it'll allow you to support both versions of your submod: with the updater and without it. On a side note, if you don't do that check and you need to define the updater earlier for some reason, you can init your updater at `-990`.
 
 ## API:
 Some methods of the `SubmodUpdater` class you can work with.
@@ -111,10 +103,16 @@ Some other properties.
 There are probably some more methods and properties. But it's **highly recommended to avoid using them**. Although, if you're really interested, you'll find them in the sources.
 
 ## Some important notes:
-The versioning of your submod and the tags you're using on GitHub must have the same format (`0.0.1`), otherwise you'll have to specify the parser via the `tag_formatter` argument.
+The versioning of your submod and the tags you're using on GitHub must have the same format (`0.0.1`, a leading `v` in the tag is fine), otherwise you'll have to specify the parser via the `tag_formatter` argument.
 
 Requests to GitHub should be done with an interval of no less than 1 hour.
 
-Recommended to have submods in `/game/Submods/`.
+Recommended to have submods in `/game/submods/`.
 
 The user can install only one update at a time, to apply the changes, they'll need to restart the game.
+
+Errors are written to `log/submod_log.txt`.
+
+## 🙏 Credits:
+* The Encoders Club, author of this plugin for Just Natsuki.
+* [Booplicate](https://github.com/Booplicate), co-author: made the original plugin.
