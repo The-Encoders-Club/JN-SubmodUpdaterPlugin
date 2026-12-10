@@ -102,8 +102,8 @@ translate spanish strings:
     old "Please restart Just Natsuki."
     new "Por favor, reinicia Just Natsuki."
 
-    old "Progress: [store.sup_utils.SubmodUpdater.totalFinishedUpdaters()] / [store.sup_utils.SubmodUpdater.totalQueuedUpdaters()]"
-    new "Progreso: [store.sup_utils.SubmodUpdater.totalFinishedUpdaters()] / [store.sup_utils.SubmodUpdater.totalQueuedUpdaters()]"
+    old "Progress: [sup_finished] / [sup_queued]"
+    new "Progreso: [sup_finished] / [sup_queued]"
 
     old "There are submod updates available:  {}"
     new "Hay actualizaciones de submods:  {}"

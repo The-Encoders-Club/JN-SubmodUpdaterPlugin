@@ -1622,7 +1622,8 @@ init -991 python in sup_utils:
             notify_message = main_line.format(
                 "".join(additional_lines)
             )
-            renpy.notify(notify_message)
+            renpy.show_screen("sup_notify", message=notify_message)
+            renpy.restart_interaction()
 
         @classmethod
         def _checkUpdates(cls):
@@ -2002,6 +2003,22 @@ init 999 python:
     )
     config.overlay_screens.append("sup_notify_overlay")
 
+# The notification of the game, but its background fades out only after the text.
+# With the game's borders the fade stretches and leaves the end of long lines out
+screen sup_notify(message):
+    zorder 1000
+    style_prefix "notify"
+
+    frame at notify_appear:
+        # cropped to leave out the thin pink edge on the left, which looks like a
+        # gap between the notification and the side of the screen
+        background Frame(im.Crop("mod_assets/panels/notify.png", (2, 0, 920, 43)), Borders(16, 5, 190, 5))
+        right_padding 160
+
+        text message
+
+    timer 3.75 action Hide("sup_notify")
+
 screen sup_notify_overlay():
     if store.sup_utils.shouldNotify():
         timer 0.1 action Function(store.sup_utils.notify)
@@ -2023,25 +2040,20 @@ transform sup_indicator_transform:
         ease 0.75 alpha 0.0
         repeat
 
-# predefine these to save some performance
-image sup_text_updating_1 = Text("Updating the submod   ", size=15)
-image sup_text_updating_2 = Text("Updating the submod.  ", size=15)
-image sup_text_updating_3 = Text("Updating the submod.. ", size=15)
-image sup_text_updating_4 = Text("Updating the submod...", size=15)
+# the text under the progress bar, translated each time it is drawn so it follows
+# the language of the game
+init python:
+    def sup_updatingText(st, at):
+        frames = (
+            "Updating the submod   ",
+            "Updating the submod.  ",
+            "Updating the submod.. ",
+            "Updating the submod..."
+        )
+        text = renpy.store.__(frames[int(st / 0.75) % len(frames)])
+        return Text(text, size=15), 0.75 - st % 0.75
 
-image sup_progress_bar_text:
-    xanchor 0
-    subpixel True
-    block:
-        "sup_text_updating_1"
-        pause 0.75
-        "sup_text_updating_2"
-        pause 0.75
-        "sup_text_updating_3"
-        pause 0.75
-        "sup_text_updating_4"
-        pause 0.75
-        repeat
+image sup_progress_bar_text = DynamicDisplayable(sup_updatingText)
 
 # # # Submod Updater Plugin settings screen
 screen sup_setting_pane():
@@ -2512,29 +2524,32 @@ screen sup_single_update_screen(submod_updater):
                         xysize (400, 25)
                         value store.sup_utils.SubmodUpdater.single_progress_bar
                         thumb None
-                        left_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.LEFT_BAR, 2, 2)
-                        right_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.RIGHT_BAR, 2, 2)
+                        left_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.LEFT_BAR, 12, 12)
+                        right_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.RIGHT_BAR, 12, 12)
                         right_gutter 1
 
                     add "sup_progress_bar_text":
                         xalign 0.5
                         xoffset 5
-                        ypos -25
+                        ypos 34
 
             else:
                 if submod_updater.update_exception is not None:
                     text "An error has occurred during updating. Check 'submod_log.txt' for details.":
+                        yoffset 30
                         align (0.5, 0.2)
                         text_align 0.5
 
                 else:
                     if store.sup_utils.SubmodUpdater.hasOutdatedSubmods():
                         text "Please restart Just Natsuki when you have finished installing updates.":
+                            yoffset 30
                             align (0.5, 0.2)
                             text_align 0.5
 
                     else:
                         text "Please restart Just Natsuki.\n":
+                            yoffset 30
                             align (0.5, 0.2)
                             text_align 0.5
 
@@ -2596,15 +2611,18 @@ screen sup_bulk_update_screen(submod_updaters, from_submod_screen=False):
                     xysize (400, 25)
                     value store.sup_utils.SubmodUpdater.bulk_progress_bar
                     thumb None
-                    left_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.LEFT_BAR, 2, 2)
-                    right_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.RIGHT_BAR, 2, 2)
+                    left_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.LEFT_BAR, 12, 12)
+                    right_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.RIGHT_BAR, 12, 12)
                     right_gutter 1
 
-                text "Progress: [store.sup_utils.SubmodUpdater.totalFinishedUpdaters()] / [store.sup_utils.SubmodUpdater.totalQueuedUpdaters()]":
+                $ sup_finished = store.sup_utils.SubmodUpdater.totalFinishedUpdaters()
+                $ sup_queued = store.sup_utils.SubmodUpdater.totalQueuedUpdaters()
+
+                text "Progress: [sup_finished] / [sup_queued]":
                     xalign 0.5
                     text_align 0.5
                     size 15
-                    ypos -35
+                    ypos 4
 
                 # currently updating submod progress
                 bar:
@@ -2612,14 +2630,14 @@ screen sup_bulk_update_screen(submod_updaters, from_submod_screen=False):
                     xysize (400, 25)
                     value store.sup_utils.SubmodUpdater.single_progress_bar
                     thumb None
-                    left_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.LEFT_BAR, 2, 2)
-                    right_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.RIGHT_BAR, 2, 2)
+                    left_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.LEFT_BAR, 12, 12)
+                    right_bar Frame(store.sup_utils.SubmodUpdater.getDirectoryFor("Submod Updater Plugin", False) + store.sup_utils.SubmodUpdater.RIGHT_BAR, 12, 12)
                     right_gutter 1
 
                 add "sup_progress_bar_text":
                     xalign 0.5
                     xoffset 5
-                    ypos -35
+                    ypos 6
 
             else:
                 $ exceptions = [
@@ -2629,6 +2647,7 @@ screen sup_bulk_update_screen(submod_updaters, from_submod_screen=False):
                 ]
                 if len(exceptions) > 0:
                     text "Some errors have occurred during updating. Check 'submod_log.txt' for details.":
+                        yoffset 30
                         xalign 0.5
                         text_align 0.5
 
@@ -2636,6 +2655,7 @@ screen sup_bulk_update_screen(submod_updaters, from_submod_screen=False):
 
                 else:
                     text "Please restart Just Natsuki.":
+                        yoffset 30
                         xalign 0.5
                         text_align 0.5
 
@@ -2685,6 +2705,50 @@ init 999 python:
         visible_if="True",
         jump_label="jn_submods_menu"
     )
+
+# # # "Submods" button in the side menu of the game, as in MAS
+# It's inserted into the game's own navigation screen, so we don't have to
+# replace that screen and keep a copy of it up to date
+screen sup_navigation_button():
+    textbutton _("Submods{#sup}"):
+        style_prefix "navigation"
+        action [ShowMenu("submods"), SensitiveIf(renpy.get_screen("submods") == None)]
+
+init 999 python:
+    def sup_addNavigationButton():
+        """
+        Puts our button right after "Settings" in the navigation screen.
+        This must run during init, before Ren'Py prepares the screens
+        """
+        screens = renpy.display.screen.screens
+
+        def findSettings(node):
+            for index, child in enumerate(getattr(node, "children", [])):
+                if any("Settings" in arg for arg in getattr(child, "positional", [])):
+                    return node, index
+
+                found = findSettings(child)
+                if found is not None:
+                    return found
+
+            return None
+
+        try:
+            found = findSettings(screens[("navigation", None)].function)
+            if found is None:
+                raise Exception("'Settings' button not found")
+
+            parent, index = found
+            button = screens[("sup_navigation_button", None)].function.children[0]
+            parent.children.insert(index + 1, button)
+
+        except Exception as e:
+            # Extras > Submods still works without the button
+            store.jn_submod_utils.writeLog(
+                "Failed to add the Submods button to the menu: {}".format(e)
+            )
+
+    sup_addNavigationButton()
 
 screen submods():
     tag menu
