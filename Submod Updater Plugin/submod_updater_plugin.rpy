@@ -1610,10 +1610,10 @@ init -991 python in sup_utils:
             total = len(additional_lines)
 
             if total > 1:
-                main_line = "There are submod updates available:  {}"
+                main_line = store.__("There are submod updates available:  {}")
 
             elif total == 1:
-                main_line = "There's a submod update available:  {}"
+                main_line = store.__("There's a submod update available:  {}")
 
             # nothing to notify about
             else:
@@ -1777,16 +1777,16 @@ init -991 python in sup_utils:
                 update_state = updater._compareVersion(updater._json["latest_version"])
 
                 if updater.isUpdating():
-                    tooltip = "Updating..."
+                    tooltip = store.__("Updating...{#sup}")
 
                 elif updater.hasUpdated():
                     pass
 
                 elif update_state < 0:
-                    tooltip = "Update available!"
+                    tooltip = store.__("Update available!")
 
                 elif update_state > 0:
-                    tooltip = "WARNING! You're using the UNTESTED version!"
+                    tooltip = store.__("WARNING! You're using the UNTESTED version!")
 
             return tooltip
 
@@ -2143,7 +2143,7 @@ screen sup_settings():
                                 ypos 1
                                 action Function(submod_updater.toggleNotifs)
 
-            textbutton "Close":
+            textbutton "Close{#sup}":
                 action Hide("sup_settings")
 
 # # # Screen that show all available updates
@@ -2207,7 +2207,7 @@ screen sup_available_updates():
                             spacing 10
                             xmaximum 780
 
-                            textbutton "What's new?":
+                            textbutton "What's new?{#sup}":
                                 style "check_button"
                                 ypos 1
                                 action [
@@ -2223,7 +2223,7 @@ screen sup_available_updates():
                                 submod_updater.allow_updates
                                 and not submod_updater.isUpdating()
                             ):
-                                textbutton "Update now!":
+                                textbutton "Update now!{#sup}":
                                     style "check_button"
                                     ypos 1
                                     action [
@@ -2236,7 +2236,7 @@ screen sup_available_updates():
                 spacing 100
 
                 if total_updatable_submod_updaters > 0:
-                    textbutton "Update all":
+                    textbutton "Update all{#sup}":
                         action [
                             Show(
                                 "sup_confirm_bulk_update",
@@ -2246,7 +2246,7 @@ screen sup_available_updates():
                             Hide("sup_available_updates")
                         ]
 
-                textbutton "Close":
+                textbutton "Close{#sup}":
                     action Hide("sup_available_updates")
 
 # # # Update preview screen
@@ -2291,7 +2291,7 @@ screen sup_update_preview(title, body):
 
                 text body.replace("\n", "\n\n")
 
-            textbutton "Close":
+            textbutton "Close{#sup}":
                 xalign 0.5
                 action [
                     Hide("sup_update_preview"),
@@ -2344,7 +2344,7 @@ screen sup_confirm_single_update(submod_updater):
                     vbox:
                         spacing 5
 
-                        text "Warning:"
+                        text "Warning:{#sup}"
 
                         null height 5
 
@@ -2363,7 +2363,7 @@ screen sup_confirm_single_update(submod_updater):
                 xalign 0.5
                 spacing 100
 
-                textbutton "Yes":
+                textbutton "Yes{#sup}":
                     action [
                         Function(
                             submod_updater.downloadUpdateInThread,
@@ -2374,7 +2374,7 @@ screen sup_confirm_single_update(submod_updater):
                         Show("sup_single_update_screen", submod_updater=submod_updater)
                     ]
 
-                textbutton "No":
+                textbutton "No{#sup}":
                     action [
                         Hide("sup_confirm_single_update"),
                         Show("sup_available_updates")
@@ -2427,7 +2427,7 @@ screen sup_confirm_bulk_update(submod_updaters, from_submod_screen=False):
                     vbox:
                         spacing 5
 
-                        text "Warning:"
+                        text "Warning:{#sup}"
 
                         null height 5
 
@@ -2446,7 +2446,7 @@ screen sup_confirm_bulk_update(submod_updaters, from_submod_screen=False):
                 xalign 0.5
                 spacing 100
 
-                textbutton "Yes":
+                textbutton "Yes{#sup}":
                     action [
                         Function(
                             store.sup_utils.SubmodUpdater.updateSubmods,
@@ -2460,7 +2460,7 @@ screen sup_confirm_bulk_update(submod_updaters, from_submod_screen=False):
                         )
                     ]
 
-                textbutton "No":
+                textbutton "No{#sup}":
                     action [
                         Hide("sup_confirm_bulk_update"),
                         If(
@@ -2538,7 +2538,7 @@ screen sup_single_update_screen(submod_updater):
                             align (0.5, 0.2)
                             text_align 0.5
 
-            textbutton "Ok":
+            textbutton "Ok{#sup}":
                 align (0.5, 0.8)
                 sensitive (not store.sup_utils.SubmodUpdater.isUpdatingAny())
                 action [
@@ -2643,7 +2643,7 @@ screen sup_bulk_update_screen(submod_updaters, from_submod_screen=False):
 
             # null height 10
 
-            textbutton "Ok":
+            textbutton "Ok{#sup}":
                 xalign 0.5
                 sensitive (
                     not store.sup_utils.SubmodUpdater.isUpdatingAny()# TODO: potentially it should be safe to do only one of these checks
@@ -2681,7 +2681,7 @@ label jn_submods_menu:
 
 init 999 python:
     store.jn_plugins.registerExtrasOption(
-        option_name="Submods",
+        option_name="Submods{#sup}",
         visible_if="True",
         jump_label="jn_submods_menu"
     )
@@ -2689,7 +2689,7 @@ init 999 python:
 screen submods():
     tag menu
 
-    use game_menu(("Submods")):
+    use game_menu(("Submods{#sup}")):
 
         default tooltip = Tooltip("")
 
@@ -2730,10 +2730,10 @@ screen submods():
 
                             text "v{}".format(submod.version) style "sup_info_text"
                             if submod.coauthors:
-                                text "by {} with {}".format(submod.author, ", ".join(submod.coauthors)) style "sup_info_text"
+                                text __("by {} with {}").format(submod.author, ", ".join(submod.coauthors)) style "sup_info_text"
 
                             else:
-                                text "by {}".format(submod.author) style "sup_info_text"
+                                text __("by {}").format(submod.author) style "sup_info_text"
 
                         if submod.description:
                             text submod.description style "sup_description_text"
