@@ -1,118 +1,155 @@
+<div align="center">
 
-# 🔄 Submod Updater Plugin for Just Natsuki
+# 🐱 JN-SubmodUpdaterPlugin
 
-A util submod that makes updating other submods easier. It checks for updates of the installed submods that are [registered](#usage) with it, notifies the user about them, and downloads and installs them.
+**Keep your Just Natsuki submods up to date without leaving the game.**
 
-This is a port to Just Natsuki of the [Submod Updater Plugin](https://github.com/Booplicate/MAS-Submods-SubmodUpdaterPlugin) that Booplicate made for Monika After Story.
+See what changed in a new release, update one submod or install several updates together.
 
-## 📥 Installation:
-1. Download [the latest release](../../releases/latest).
+🔔 Update alerts · 📦 Bulk updates · 🖥️ PC & Android · 🌎 English & Spanish
 
-2. Copy the `Submod Updater Plugin` folder into `game/submods/` of Just Natsuki. On Android that is `Just Natsuki/game/submods/`.
+[Download ZIP](https://github.com/The-Encoders-Club/JN-SubmodUpdaterPlugin/archive/refs/heads/master.zip) · [Installation](#installation) · [Developer guide](#usage)
 
-3. Open the game. The submods are listed in **Extras > Submods**.
+</div>
 
-## Usage:
-**This part is for the developers that want to add support for this util to their submods, the actual end users do not need to do any manipulations - just install this submod.**
+> [!NOTE]
+> The **Submods** menu lists submods that register with the plugin. Each author can also connect their submod to GitHub for updates. A missing entry can simply mean the author hasn't added support yet.
 
-Just Natsuki has no submod framework, so the plugin brings one. Register your submod first, then define an updater for it. The name you pass in for the updater must be the same you used for your `Submod` object. Example:
-```python
-# Register the submod and its updater, only if the plugin is installed
+## 📖 About
+
+The Encoders Club adapted [Booplicate’s Submod Updater Plugin](https://github.com/Booplicate/MAS-Submods-SubmodUpdaterPlugin) for Just Natsuki. This unofficial port adds a **Submods** button to the side menu, just below **Settings**. You can also open it from **Extras → Submods**.
+
+## ✨ Features
+
+* 🔔 **Update alerts** — Get an in-game notification when a compatible submod has a new release.
+* 📝 **Release notes** — Open **What's new?** to read the author's changes before installing.
+* ⚙️ **Individual settings** — Choose which submods to check automatically and which ones can send alerts.
+* 📦 **Bulk updates** — Install several updates in one go and restart the game once.
+* 🧩 **Compatibility checks** — See a warning if an update exceeds the maximum version supported by another registered submod.
+
+<a id="installation"></a>
+
+## 📥 Install
+
+You'll need Just Natsuki on PC or Android and an internet connection to check for and download updates.
+
+1. Close Just Natsuki and [download the ZIP](https://github.com/The-Encoders-Club/JN-SubmodUpdaterPlugin/archive/refs/heads/master.zip).
+2. Extract the ZIP and open the outer folder. Copy the **Submod Updater Plugin** folder into `game/submods/`. On Android, use `Just Natsuki/game/submods/` in shared storage.
+3. Launch the game and open **Extras → Submods**. Look for **Submod Updater Plugin** in the list.
+
+<details>
+<summary>Check your folder layout</summary>
+
+```text
+game/
+└── submods/
+    └── Submod Updater Plugin/
+        ├── submod_updater_plugin.rpy
+        ├── submod_utils.rpy
+        ├── tl/
+        │   └── spanish/
+        └── … (PNG files)
+```
+
+Keep both scripts, the images and the translations together. If you see another folder between `submods` and `Submod Updater Plugin`, move the plugin folder up one level.
+
+</details>
+
+## 🚀 Update your submods
+
+1. Open **Submods** and select **Check updates**.
+2. Choose **Select a submod to update** to review available releases. Pick **What's new?** to read the release notes, then **Update now!** to install one update.
+3. To install all eligible updates together, choose **Start bulk updating** from the main Submods screen.
+4. Confirm your choice, wait for the downloads to finish and restart Just Natsuki.
+
+> [!TIP]
+> Use **Adjust settings** to change automatic checks and notifications for individual submods. This option appears once another submod has registered an updater.
+
+## 🔧 Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| The Submods button is missing | Check the folder layout above, then fully close and reopen the game. |
+| A submod appears but has no update | The author needs to register an updater and publish a newer GitHub release that the plugin can access. |
+| An update fails | Look in `log/submod_log.txt` inside your Just Natsuki folder for the submod name and error details. |
+
+To uninstall the plugin, close the game and remove `game/submods/Submod Updater Plugin/`. Other submods keep the versions you've installed.
+
+<a id="usage"></a>
+
+## 🛠️ For submod developers
+
+The plugin includes a small registration framework for Just Natsuki. Add these blocks to a uniquely named `.rpy` file inside your submod folder. The guards let players use your submod even when the plugin is absent.
+
+```renpy
 init -990 python:
     if hasattr(store, "jn_submod_utils"):
         store.jn_submod_utils.Submod(
             author="Your Name",
-            coauthors=["Someone Else"], # optional
-            name="Your Submod Name",
-            description="A short description.",
-            version="1.0.0",
-            settings_pane="settings_screen_for_your_submod" # optional
+            name="My Submod",
+            description=_("A short description of what your submod does."),
+            version="1.0.0"
         )
 
 init -989 python:
     if hasattr(store, "sup_utils"):
         store.sup_utils.SubmodUpdater(
-            submod="Your Submod Name",
-            user_name="Your_GitHub_Login",
-            repository_name="Name_of_the_Repository_for_Your_Submod"
+            submod="My Submod",
+            user_name="Your-GitHub-Account",
+            repository_name="My-Submod"
         )
 ```
-Alternatively, you can pass in the `Submod` object itself instead of its name. Also make sure that the name of the file you're defining your submod in is **unique**! For example you can use the name of your submod for it.
 
-Your release needs a zip attached with one folder inside, the folder of your submod. Its files are installed over the ones in the folder your submod is in.
+Register the submod at `-990` and its updater at `-989`. Use the exact same name in both blocks, or pass the registered `Submod` object to the updater. You can also supply `coauthors` as a list of names and `settings_pane` as the name of a Ren'Py screen.
 
-There're currently 9 additional parameters you can use:
-- `should_notify` - toggles if we should notify the user about updates for this submod. Default `True`.
-- `auto_check` - toggles if we should automatically check for updates. Default `True`.
-- `allow_updates` - toggles if we should allow the user to update the submod. Default `True`.
-- `submod_dir` - the **relative** file path to the directory of your submod. If `None` (default), the updater will try to locate your submod. But if it fails and you've not specified the dir, the updater might fail to download and install updates.
-- `update_dir` - directory where updates will be installed in. If `None` (default), the updater will set it to the submod directory, if empty string, updates will be installed in the base directory.
-- `extraction_depth` - depth of the recursion for the update extractor. Defaut `1` - updater will try to go one folder inside to unpack updates.
-- `attachment_id` - id of the attachment with updates on GitHub. If you attach only one file, it'd be `0`, if two, depending on the order it can be either `0` or `1`. And so on. Defaults to `0`. If `None`, the updater will download **the source files**. Note that GitHub doesn't support distributing releases that way. It will be noticeably slower to download and sometimes may fail to download at all. In short: use attachments.
-- `tag_formatter` - if not `None`, assuming it's a function that accepts version tag from github as a string, formats it in a way, and returns a new formatted tag as a string. Exceptions are auto-handled. If `None` (default), no formatting applies on version tags.
-- `redirected_files` - a string or a list of strings with filenames that the updater will *try* to move to the submod dir during update. If the files don't exist or this's set to empty list/tuple, it will do nothing. If None this will be set to a tuple of 3 items: `("readme.md", "license.md", "changelog.md")`. Default `None`. This's case-insensitive.
+### Publish an update
 
-Define your updater at init level `-989`, **after** you defined the submod.
+1. Increase the version in your registration block, for example from `1.0.0` to `1.0.1`.
+2. Create a ZIP with a single top-level folder containing your submod. The default extractor opens that folder and installs its contents over the existing files.
+3. Publish a public GitHub **Release** tagged `1.0.1` or `v1.0.1`. Attach the ZIP as the first release asset. The plugin queries GitHub's latest release endpoint, so a tag alone won't trigger an update.
+4. Test from the previous version. Check the release notes, install the update, restart and verify the version shown in **Submods**.
 
-## API:
-Some methods of the `SubmodUpdater` class you can work with.
-- `hasUpdate` is the main way to check if there's an update, note that it'll send the request only once per session.
-- `_checkUpdate` is an alternative to the method above. It'll rerequest data from GitHub when appropriate. Usually there's no need in that if you have `auto_check` enabled.
-- `_checkUpdateInThread` runs `_checkUpdate` in a thread.
-- `toggleNotifs`, `toggleAutoChecking`, and `toggleUpdates` allows to easily toggle values of the corresponding properties of the updater.
-- `isUpdating` checks whether or not we're updating this submod now.
-- `hasUpdated` checks whether or not we've updated this submod.
-- `isInBetaVersion` checks if the user's using a beta version of the submod.
-- `downloadUpdateInThread` allows you to download and install updates. This does not check for an update before downloading, and therefore will do nothing if you've not checked it before (or it wasn't done automatically).
-- `getDirectory` returns the path to the submod directory.
-- `getDirectoryFor` (class method) checks `getDirectory` for the given submod.
-- `hasUpdateFor`(class method) checks `hasUpdate` for the given submod. If submod doesn't exist, return `False` like if there's no update.
-- `getUpdater` (class method) returns `SubmodUpdater` object by its name.
-- `openURL` (static method) opens an url in the default browser. Safe to use, but you should probably let the user know before opening their browser. Can be used to open the releases page for your submod.
-- `openFolder` (static method) like `openURL`, but opens a folder in the default viewer. Can be used to open the game folder, or the folder with your submod. Or whatsoever.
+<details>
+<summary>SubmodUpdater options</summary>
 
-Rarely used methods.
-- `_downloadUpdate` is what `downloadUpdateInThread` uses to download updates. Accepts the same args/kwargs.
-- `_checkConflicts` - checks if it's safe to update the submod. Return list of tuples with conflicting submod, submod itself, and its max supported version.
-- `getUpdatersForOutdatedSubmods` (class method) just what you think - it returns `SubmodUpdater` objects for each outdated submod.
-- `hasOutdatedSubmods` (class method) returns boolean whether or not we have outdated submods.
-- `isUpdatingAny` (class method) returns boolean whether or not we're updating a submod.
-- `isBulkUpdating` (class method) Returns boolean whether or not we have an ongoing bulk update.
-- `_notify` (class method) notifies the user about all available updates at once (if the appropriate updater has the `should_notify` property set to `True`).
+| Argument | Default | Purpose |
+| --- | --- | --- |
+| `should_notify` | `True` | Show update alerts. |
+| `auto_check` | `True` | Check for updates automatically. |
+| `allow_updates` | `True` | Allow installation through the plugin. |
+| `submod_dir` | `None` | Override automatic folder detection with a path relative to `game/`. |
+| `update_dir` | `None` | Install into the submod folder by default. An empty string targets the game’s base directory. |
+| `extraction_depth` | `1` | Number of outer ZIP folder levels to descend before extracting. |
+| `attachment_id` | `0` | Zero-based index of the release asset. Use `None` for GitHub’s source archive. |
+| `tag_formatter` | `None` | Supply a function that converts a custom tag into a numeric version string. The default handles a leading `v`. |
+| `redirected_files` | `None` | Move matching files into the submod folder. Defaults to `readme.md`, `license.md` and `changelog.md`, ignoring case. Pass an empty list to disable. |
 
-Properties to access (only `get`) json data. These 5 can be `None` as a fallback, keep that in mind.
-- `latest_version` - the latest version of the submod available.
-- `update_name` - the name of the latest update.
-- `update_changelog` - the changelog for the latest update.
-- `update_page_url` - link to the latest release page on GitHub.
-- `update_package_url` - link to update attachments
+</details>
 
-Properties to check status of the update (only `get`).
-- `is_updating` - whether we're updating this submod now or not
-- `has_updated` - whether we updated this submod or not
+<a id="api"></a>
 
-Some other properties.
-- `id` - id/name of the updater **and** submod.
-- `_submod` - pointer to the `Submod` object.
-- `should_notify`
-- `auto_check`
-- `_submod_dir` - relative path to the submod folder.
-- `_json` - json data from GitHub (but better use the appropriate properties to access it). Can be `None`. Might return not what you'd expect it to due to threading.
-- `_last_update_check` - `datetime.datetime` of the last time we checked for an update. Can be `None`. Might return not what you'd expect it to due to threading.
+<details>
+<summary>API reference</summary>
 
-There are probably some more methods and properties. But it's **highly recommended to avoid using them**. Although, if you're really interested, you'll find them in the sources.
+Use `store.sup_utils.SubmodUpdater.getUpdater("My Submod")` to retrieve a registered updater. Space requests to GitHub at least an hour apart.
 
-## Some important notes:
-The versioning of your submod and the tags you're using on GitHub must have the same format (`0.0.1`, a leading `v` in the tag is fine), otherwise you'll have to specify the parser via the `tag_formatter` argument.
+| Task | Methods |
+| --- | --- |
+| Find an updater or its folder | `getUpdater`, `getUpdaters`, `getDirectory`, `getDirectoryFor` |
+| Check availability | `hasUpdate`, `hasUpdateFor`, `hasOutdatedSubmods`, `getUpdatersForOutdatedSubmods`, `isInBetaVersion` |
+| Change preferences | `toggleNotifs`, `toggleAutoChecking`, `toggleUpdates` |
+| Install a previously detected update | `downloadUpdateInThread` |
+| Track progress | `isUpdating`, `hasUpdated`, `isUpdatingAny`, `isBulkUpdating` |
+| Open a release page or local folder | `openURL`, `openFolder` |
 
-Requests to GitHub should be done with an interval of no less than 1 hour.
+Release properties can be `None` until a check succeeds. Read `latest_version`, `update_name`, `update_changelog`, `update_page_url` and `update_package_url` for the release details. The updater's `id` matches the registered submod name.
 
-Recommended to have submods in `/game/submods/`.
+For implementation details, see [the updater source](Submod%20Updater%20Plugin/submod_updater_plugin.rpy) and [the registration framework](Submod%20Updater%20Plugin/submod_utils.rpy). Internal helpers include `_checkUpdate`, `_checkUpdateInThread`, `_downloadUpdate`, `_checkConflicts` and `_notify`.
 
-The user can install only one update at a time, to apply the changes, they'll need to restart the game.
+</details>
 
-Errors are written to `log/submod_log.txt`.
+## 🙏 Credits
 
-## 🙏 Credits:
-* The Encoders Club, author of this plugin for Just Natsuki.
-* [Booplicate](https://github.com/Booplicate), co-author: made the original plugin.
+* The Just Natsuki team, for the game.
+* [Booplicate](https://github.com/Booplicate), for the original Monika After Story plugin.
+* [The Encoders Club](https://github.com/The-Encoders-Club), for the Just Natsuki port and Spanish translation.
