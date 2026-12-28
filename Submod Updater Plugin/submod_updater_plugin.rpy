@@ -14,7 +14,7 @@ init -990 python:
             "A util submod that adds an in-game updater for other submods. "
             "Check {a=https://github.com/The-Encoders-Club/JN-SubmodUpdaterPlugin}{i}{u}here{/u}{/i}{/a} if you want your submod to use this."
         ),
-        version="1.0",
+        version="1.0.0",
         settings_pane="sup_setting_pane"
     )
 
